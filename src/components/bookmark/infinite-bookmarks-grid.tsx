@@ -177,7 +177,7 @@ export function InfiniteBookmarksGrid({
   }
 
   return (
-    <div>
+    <div className="flex min-h-full flex-col">
       <div className="grid gap-6 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))] max-[480px]:[grid-template-columns:minmax(0,1fr)]">
         {items.map((bookmark) => (
           <BookmarkCard
@@ -192,6 +192,9 @@ export function InfiniteBookmarksGrid({
           />
         ))}
       </div>
+
+      {/* 粘性页脚占位：内容不足一屏时撑开剩余空间，把加载状态条推到视口底部 */}
+      <div className="flex-1" aria-hidden />
 
       <div className="mt-6 space-y-2 rounded-sm border border-slate-200 bg-card px-4 py-3 text-sm text-muted-foreground dark:border-slate-700">
         <div className="flex items-center justify-between gap-3">

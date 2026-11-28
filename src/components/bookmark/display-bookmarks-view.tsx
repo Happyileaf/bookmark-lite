@@ -524,7 +524,7 @@ export async function DisplayBookmarksView({ scope, user, searchParams }: Props)
         </div>
       ) : null}
 
-      <div className="flex min-h-0 min-w-0 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-col overflow-y-auto">
         <div className="shrink-0 border-b border-slate-200 bg-background px-4 py-6 dark:border-slate-800 sm:px-6 sm:py-8 lg:px-8">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
             <div className="min-w-0">
@@ -581,7 +581,7 @@ export async function DisplayBookmarksView({ scope, user, searchParams }: Props)
           </div>
         </div>
 
-        <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <div className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
           {view === "random" ? (
             <RandomDiscoveryView
               key={`${scope}`}
