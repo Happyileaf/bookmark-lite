@@ -201,9 +201,10 @@ export function InfiniteBookmarksGrid({
           <span>
             已加载 {items.length} / {pagination.total} 条
           </span>
-          <span>{hasMore ? "滚动加载更多" : "已加载全部"}</span>
+          <span>
+            {isLoading ? "正在加载更多..." : hasMore ? "滚动加载更多" : "已加载全部"}
+          </span>
         </div>
-        {isLoading ? <p className="text-muted-foreground">正在加载更多...</p> : null}
         {errorMessage ? (
           <p className="text-rose-600 dark:text-rose-400">
             {errorMessage}
