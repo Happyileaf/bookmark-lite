@@ -150,6 +150,7 @@ export function SettingsFormClient({
   const [isPending, startTransition] = useTransition();
   const [isProfilePending, startProfileTransition] = useTransition();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [displayName, setDisplayName] = useState(userName);
   const themeValue = useSyncExternalStore(
     subscribeThemeChange,
@@ -162,8 +163,19 @@ export function SettingsFormClient({
   /** 是否为用户域：个人资料与危险区仅归属账号维度，平台设置不展示。 */
   const isUserScope = scope === "USER";
 
+  /** 删除账号的确认文本：必须与登录账号完全一致才允许提交。 */
+  const deleteConfirmTarget = userEmail ?? "";
+  const canConfirmDelete =
+    deleteConfirmTarget.length > 0 &&
+    deleteConfirmText.trim() === deleteConfirmTarget;
+
   const handleThemeSelect = useCallback((next: ThemeValue) => {
     applyTheme(next);
+  }, []);
+
+  const handleDeleteOpen = useCallback(() => {
+    setDeleteConfirmText("");
+    setDeleteOpen(true);
   }, []);
 
   const handlePreferencesSubmit = (
@@ -210,6 +222,7 @@ export function SettingsFormClient({
 
   // TODO(ui-upgrade): 删除账号逻辑待补，二次确认后不产生任何请求
   const handleConfirmDelete = () => {
+    if (!canConfirmDelete) return;
     setDeleteOpen(false);
     toast({ title: "功能开发中", description: "账号删除即将上线" });
   };
@@ -388,7 +401,7 @@ export function SettingsFormClient({
           </div>
           <button
             type="button"
-            onClick={() => setDeleteOpen(true)}
+            onClick={handleDeleteOpen}
             className="inline-flex h-8 shrink-0 items-center rounded-sm border border-rose-200 px-3.5 text-[13px] font-medium text-rose-600 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950 dark:focus-visible:ring-rose-500/40"
           >
             删除账号
@@ -415,7 +428,8 @@ export function SettingsFormClient({
             <button
               type="button"
               onClick={handleConfirmDelete}
-              className="inline-flex h-8 items-center rounded-sm bg-rose-600 px-3.5 text-[13px] font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/50"
+              disabled={!canConfirmDelete}
+              className="inline-flex h-8 items-center rounded-sm bg-rose-600 px-3.5 text-[13px] font-medium text-white transition-opacity enabled:hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               确认删除
             </button>
@@ -423,8 +437,26 @@ export function SettingsFormClient({
         }
       >
         <p className="text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
-          永久删除账号及全部书签、标签数据，此操作不可撤销。确定要继续吗？
+          永久删除账号及全部书签、标签数据，此操作不可撤销。
         </p>
+        <label className="mt-4 block">
+          <span className="text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-400">
+            请输入账号
+            <span className="mx-1 select-all break-all font-mono font-semibold text-slate-900 dark:text-slate-100">
+              {deleteConfirmTarget}
+            </span>
+            以确认删除
+          </span>
+          <input
+            type="text"
+            value={deleteConfirmText}
+            onChange={(event) => setDeleteConfirmText(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={deleteConfirmTarget}
+            className="ctl mt-2 w-full border-rose-200 font-mono focus:border-rose-400 dark:border-rose-900/70"
+          />
+        </label>
       </Modal>
       )}
     </div>
