@@ -233,6 +233,16 @@ function BookmarkCard({
     }
   };
 
+  /** 保存到个人空间入口（公共库且已登录时渲染），公共页排在复制按钮之前 */
+  const saveEntry =
+    canSaveToUser && saveToUserAction ? (
+      <SaveAppBookmarkModal
+        action={saveToUserAction}
+        bookmarkId={bookmark.id}
+        tags={userTagsForSaving ?? []}
+      />
+    ) : null;
+
   return (
     <article
       tabIndex={0}
@@ -267,21 +277,22 @@ function BookmarkCard({
             className="flex shrink-0 items-center gap-0.5 [&_button]:h-7 [&_button]:w-7 [&_svg]:h-4 [&_svg]:w-4"
           >
             {scope === "USER" ? (
-              <FavoriteBookmarkButton
-                bookmarkId={bookmark.id}
-                isFavorite={bookmark.isFavorite}
-                scope={scope}
-                onToggle={onToggleFavorite}
-              />
-            ) : null}
-            <CopyBookmarkUrlButton url={bookmark.url} />
-            {canSaveToUser && saveToUserAction ? (
-              <SaveAppBookmarkModal
-                action={saveToUserAction}
-                bookmarkId={bookmark.id}
-                tags={userTagsForSaving ?? []}
-              />
-            ) : null}
+              <>
+                <FavoriteBookmarkButton
+                  bookmarkId={bookmark.id}
+                  isFavorite={bookmark.isFavorite}
+                  scope={scope}
+                  onToggle={onToggleFavorite}
+                />
+                <CopyBookmarkUrlButton url={bookmark.url} />
+                {saveEntry}
+              </>
+            ) : (
+              <>
+                {saveEntry}
+                <CopyBookmarkUrlButton url={bookmark.url} />
+              </>
+            )}
           </div>
         </div>
 
