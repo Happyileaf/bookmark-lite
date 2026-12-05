@@ -95,6 +95,17 @@ export async function resetUserPasswordAction(
 }
 
 /**
+ * 注销当前登录账号（用户端）
+ *
+ * @description 超级管理员账号不允许注销；成功后删除账号及全部个人域数据，由前端负责登出并跳转
+ * @returns 无返回值；未登录或超级管理员调用时抛出错误
+ */
+export async function deleteAccountAction(): Promise<void> {
+  const user = await getSessionUser();
+  await userService.deleteSelf(user);
+}
+
+/**
  * 删除用户（管理端）
  *
  * @description 从表单读取用户 ID；仅超级管理员可用；级联删除其书签、标签与回收站数据；成功后刷新用户管理列表

@@ -1,5 +1,6 @@
 "use client";
 
+import { signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import {
   Check,
@@ -15,7 +16,10 @@ import {
   useTransition,
 } from "react";
 import { updateSettingsAction } from "@/actions/settings.actions";
-import { updateUserProfileAction } from "@/actions/user.actions";
+import {
+  deleteAccountAction,
+  updateUserProfileAction,
+} from "@/actions/user.actions";
 import { Modal, useToast } from "@/components/ui";
 import { getUserAvatarLabel } from "@/lib/user-label";
 import type { DataScope } from "@prisma/client";
@@ -149,6 +153,7 @@ export function SettingsFormClient({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [isProfilePending, startProfileTransition] = useTransition();
+  const [isDeletePending, startDeleteTransition] = useTransition();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [displayName, setDisplayName] = useState(userName);
@@ -220,11 +225,21 @@ export function SettingsFormClient({
     toast({ title: "浏览记录已清除", variant: "success" });
   };
 
-  // TODO(ui-upgrade): 删除账号逻辑待补，二次确认后不产生任何请求
   const handleConfirmDelete = () => {
-    if (!canConfirmDelete) return;
-    setDeleteOpen(false);
-    toast({ title: "功能开发中", description: "账号删除即将上线" });
+    if (!canConfirmDelete || isDeletePending) return;
+    startDeleteTransition(async () => {
+      try {
+        await deleteAccountAction();
+        setDeleteOpen(false);
+        await signOut({ callbackUrl: "/" });
+      } catch {
+        toast({
+          title: "注销失败",
+          description: "超级管理员账号不允许注销，或当前操作无法完成",
+          variant: "error",
+        });
+      }
+    });
   };
 
   return (
@@ -421,17 +436,18 @@ export function SettingsFormClient({
             <button
               type="button"
               onClick={() => setDeleteOpen(false)}
-              className="inline-flex h-8 items-center rounded-sm border border-slate-200 px-3.5 text-[13px] text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:focus-visible:ring-primary/50"
+              disabled={isDeletePending}
+              className="inline-flex h-8 items-center rounded-sm border border-slate-200 px-3.5 text-[13px] text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:focus-visible:ring-primary/50"
             >
               取消
             </button>
             <button
               type="button"
               onClick={handleConfirmDelete}
-              disabled={!canConfirmDelete}
+              disabled={!canConfirmDelete || isDeletePending}
               className="inline-flex h-8 items-center rounded-sm bg-rose-600 px-3.5 text-[13px] font-medium text-white transition-opacity enabled:hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/50 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              确认删除
+              {isDeletePending ? "删除中..." : "确认删除"}
             </button>
           </>
         }

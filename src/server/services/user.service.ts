@@ -305,6 +305,50 @@ export const userService = {
   },
 
   /**
+   * 注销当前登录账号（用户端）
+   *
+   * @description 超级管理员账号不允许注销；事务内依次删除该用户个人域书签、个人域标签、回收站条目，最后删除用户本体（apiToken/userSetting/passwordResetToken 由 schema 级联，auditLog/eventMetric SetNull 保留）；删除前先写审计，targetId 记录当前用户邮箱
+   * @param user - 当前会话用户
+   * @throws {AppError} AUTH_REQUIRED 未登录
+   * @throws {AppError} FORBIDDEN 超级管理员账号不允许注销
+   * @example
+   * await userService.deleteSelf(user);
+   */
+  async deleteSelf(user: SessionUser | null) {
+    if (!user) {
+      throw new AppError("AUTH_REQUIRED", "请先登录", 401);
+    }
+    if (user.role === "super_admin") {
+      throw new AppError("FORBIDDEN", "超级管理员账号不允许注销", 403);
+    }
+
+    await auditRepo.create({
+      userId: user.id,
+      role: user.role,
+      action: "USER_ACCOUNT_DELETE",
+      targetType: "USER",
+      targetId: user.email ?? user.id,
+      scope: "USER",
+      status: "SUCCESS",
+    });
+
+    await prisma.$transaction(async (tx) => {
+      await tx.bookmark.deleteMany({
+        where: { scope: "USER", ownerUserId: user.id },
+      });
+      await tx.tag.deleteMany({
+        where: { scope: "USER", ownerUserId: user.id },
+      });
+      await tx.trashItem.deleteMany({
+        where: { ownerUserId: user.id },
+      });
+      await tx.user.delete({
+        where: { id: user.id },
+      });
+    });
+  },
+
+  /**
    * 删除用户（管理端）
    *
    * @description 仅超级管理员；禁止删除自己；删除未禁用的超级管理员时，若可用超级管理员不足两人则拒绝；事务内依次删除该用户个人域书签、个人域标签、回收站条目，最后删除用户本体（apiToken/userSetting/passwordResetToken 由 schema 级联，auditLog/eventMetric SetNull 保留）；事务成功后写审计，targetId 记录被删用户邮箱
