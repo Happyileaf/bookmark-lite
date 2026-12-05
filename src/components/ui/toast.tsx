@@ -1,6 +1,13 @@
 "use client";
 
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import {
+  CircleAlert,
+  CircleCheck,
+  Info,
+  TriangleAlert,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -14,7 +21,7 @@ import { createPortal } from "react-dom";
 
 export const TOAST_DURATION = 4200;
 
-export type ToastVariant = "default" | "success" | "error";
+export type ToastVariant = "success" | "info" | "warning" | "error";
 
 export type ToastAction = {
   label: string;
@@ -44,12 +51,18 @@ type ToastContextValue = {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-const VARIANT_ICON: Record<
-  Exclude<ToastVariant, "default">,
-  typeof CheckCircle2
-> = {
-  success: CheckCircle2,
-  error: AlertCircle,
+const VARIANT_ICON: Record<ToastVariant, LucideIcon> = {
+  success: CircleCheck,
+  info: Info,
+  warning: TriangleAlert,
+  error: CircleAlert,
+};
+
+const VARIANT_ICON_CLASS: Record<ToastVariant, string> = {
+  success: "text-success dark:text-success",
+  info: "text-info dark:text-info",
+  warning: "text-warning dark:text-warning",
+  error: "text-error dark:text-error",
 };
 
 function subscribeMount(onStoreChange: () => void): () => void {
@@ -82,29 +95,24 @@ type ToastRowProps = {
 };
 
 function ToastRow({ item, prefersReducedMotion, onDismiss }: ToastRowProps) {
-  const Icon = item.variant === "default" ? null : VARIANT_ICON[item.variant];
+  const Icon = VARIANT_ICON[item.variant];
 
   return (
     <div
       role="status"
       aria-live={item.variant === "error" ? "assertive" : "polite"}
-      className={`pointer-events-auto flex max-w-full items-center gap-3 rounded-full bg-slate-900 py-2.5 pl-4 pr-2.5 text-[13px] text-white shadow-xl dark:bg-slate-100 dark:text-slate-900 ${
+      className={`pointer-events-auto flex w-fit max-w-full items-center gap-2.5 rounded-full border border-slate-900/5 bg-white py-2.5 pl-3.5 pr-3 text-slate-900 shadow-[0_12px_30px_rgba(19,25,39,0.14),0_2px_7px_rgba(19,25,39,0.07)] dark:border-white/10 dark:bg-slate-900 dark:text-slate-50 dark:shadow-[0_12px_32px_rgba(0,0,0,0.45),0_2px_7px_rgba(0,0,0,0.3)] ${
         prefersReducedMotion ? "" : "ui-toast-enter"
       }`}
     >
-      {Icon ? (
-        <Icon
-          className={`h-4 w-4 shrink-0 ${
-            item.variant === "success"
-              ? "text-emerald-400 dark:text-emerald-600"
-              : "text-rose-400 dark:text-rose-600"
-          }`}
-        />
-      ) : null}
+      <Icon
+        className={`h-5 w-5 shrink-0 ${VARIANT_ICON_CLASS[item.variant]}`}
+        strokeWidth={1.8}
+      />
       <div className="min-w-0">
-        <p className="truncate font-medium">{item.title}</p>
+        <p className="text-[13px] font-bold leading-snug">{item.title}</p>
         {item.description ? (
-          <p className="truncate text-white/70 dark:text-slate-900/70">
+          <p className="mt-0.5 line-clamp-2 text-[12px] leading-relaxed text-slate-500 dark:text-slate-400">
             {item.description}
           </p>
         ) : null}
@@ -116,11 +124,19 @@ function ToastRow({ item, prefersReducedMotion, onDismiss }: ToastRowProps) {
             item.action?.onClick();
             onDismiss(item.id);
           }}
-          className="h-6 shrink-0 rounded-full px-2.5 text-[12px] font-medium text-blue-400 transition-colors hover:bg-white/10 dark:text-primary dark:hover:bg-slate-900/10"
+          className="ml-1 h-6 shrink-0 rounded-full px-2.5 text-[12px] font-medium text-info transition-colors hover:bg-slate-900/5 dark:text-blue-400 dark:hover:bg-white/10"
         >
           {item.action.label}
         </button>
       ) : null}
+      <button
+        type="button"
+        aria-label="关闭提示"
+        onClick={() => onDismiss(item.id)}
+        className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full text-slate-400 opacity-70 transition-opacity hover:bg-slate-500/15 hover:opacity-100 dark:text-slate-400 dark:hover:bg-white/10"
+      >
+        <X className="h-3 w-3" strokeWidth={2} />
+      </button>
     </div>
   );
 }
@@ -154,7 +170,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       id,
       title: options.title,
       description: options.description,
-      variant: options.variant ?? "default",
+      variant: options.variant ?? "info",
       action: options.action,
       expiresAt: Date.now() + duration,
     };
@@ -166,7 +182,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       {isMounted
         ? createPortal(
-            <div className="toast-host pointer-events-none fixed left-1/2 z-[60] flex w-full max-w-sm -translate-x-1/2 flex-col items-center gap-2 px-4">
+            <div className="toast-host pointer-events-none fixed left-1/2 top-[22px] z-[60] flex w-max max-w-[calc(100vw-28px)] -translate-x-1/2 flex-col items-center gap-2.5">
               {toasts.map((item) => (
                 <ToastRow
                   key={item.id}
